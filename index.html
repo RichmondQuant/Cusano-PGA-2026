@@ -1,0 +1,1423 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Cusano PGA Championship 2026 — Live</title>
+<meta name="description" content="Cusano PGA Championship Pool 2026 — live dashboard with Monte Carlo win probabilities. Powered by Richmond Quant." />
+<meta property="og:title" content="Cusano PGA Championship 2026 · Live Dashboard" />
+<meta property="og:description" content="288 entries · Live scoring · 25k-sim Monte Carlo · Powered by Richmond Quant" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://richmondquant.github.io/Cusano-PGA-2026/" />
+<meta property="og:site_name" content="Richmond Quant" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Cusano PGA Championship 2026 · Live Dashboard" />
+<meta name="twitter:description" content="288 entries · Live scoring · Powered by Richmond Quant" />
+<meta name="theme-color" content="#0b1525" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;600;700&display=swap');
+  :root {
+    --bg: #0b1525;
+    --bg-2: #0f1a2a;
+    --panel: #0c1628;
+    --panel-2: #0c1a2a;
+    --line: #1a2a4a;
+    --gold: #5b9bd5;
+    --gold-2: #4a8abf;
+    --cream: #e8ecf2;
+    --text: #eef0f6;
+    --muted: #8a9ab0;
+    --red: #e55b3c;
+    --green: #4fd18b;
+    --white: #ffffff;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background:
+      radial-gradient(1200px 600px at 10% -10%, #16391f 0%, transparent 60%),
+      radial-gradient(900px 500px at 100% 0%, #0f2a1a 0%, transparent 55%),
+      linear-gradient(180deg, #060d1a 0%, #0b1525 100%);
+    color: var(--text);
+    font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, "Times New Roman", serif;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  header {
+    padding: 28px 32px 18px;
+    border-bottom: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(197,179,88,0.06), transparent);
+    position: sticky; top: 0; z-index: 10;
+    backdrop-filter: blur(6px);
+  }
+  .title-row {
+    display: flex; align-items: baseline; justify-content: space-between;
+    gap: 16px; flex-wrap: wrap;
+  }
+  h1 {
+    font-family: "Didot", "Bodoni 72", "Playfair Display", Georgia, serif;
+    font-weight: 600;
+    font-size: 34px;
+    letter-spacing: 0.5px;
+    margin: 0;
+    color: var(--cream);
+  }
+  h1 .accent { color: var(--gold); }
+  .sub {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    margin-top: 4px;
+  }
+  .status {
+    display: flex; align-items: center; gap: 10px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 12px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1.5px;
+  }
+  .dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: var(--green);
+    box-shadow: 0 0 0 0 rgba(79,209,139,0.7);
+    animation: pulse 1.8s infinite;
+  }
+  .dot.err { background: var(--red); animation: none; }
+  @keyframes pulse {
+    0%   { box-shadow: 0 0 0 0 rgba(79,209,139,0.6); }
+    70%  { box-shadow: 0 0 0 10px rgba(79,209,139,0); }
+    100% { box-shadow: 0 0 0 0 rgba(79,209,139,0); }
+  }
+  main {
+    padding: 24px 32px 80px;
+    display: grid;
+    grid-template-columns: 1.35fr 1fr;
+    gap: 24px;
+    max-width: 1600px;
+    margin: 0 auto;
+  }
+  @media (max-width: 1100px) { main { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.03);
+    overflow: hidden;
+  }
+  .panel h2 {
+    margin: 0;
+    padding: 16px 20px;
+    font-family: "Didot", "Bodoni 72", Georgia, serif;
+    font-weight: 600;
+    font-size: 20px;
+    letter-spacing: 0.3px;
+    color: var(--cream);
+    border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .panel h2 .count {
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 11px; color: var(--muted);
+    letter-spacing: 1.5px; text-transform: uppercase;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px;
+  }
+  thead th {
+    position: sticky; top: 0;
+    background: #0a1525;
+    color: var(--muted);
+    font-weight: 600;
+    text-transform: uppercase;
+    font-size: 10.5px;
+    letter-spacing: 1.3px;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+    user-select: none;
+  }
+  thead th.num { text-align: right; }
+  thead th:hover { color: var(--gold); }
+  tbody td {
+    padding: 11px 14px;
+    border-bottom: 1px solid rgba(31,74,46,0.5);
+    vertical-align: middle;
+  }
+  tbody tr:hover { background: rgba(197,179,88,0.04); }
+  tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  .rank {
+    display: inline-block;
+    min-width: 26px;
+    font-weight: 700;
+    color: var(--gold);
+    font-variant-numeric: tabular-nums;
+  }
+  .team-name { color: var(--cream); font-weight: 600; }
+  .score-neg { color: var(--red); font-weight: 700; }
+  .score-pos { color: var(--text); }
+  .score-e   { color: var(--muted); }
+
+  .players {
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+  .players .p {
+    display: inline-block;
+    margin-right: 10px;
+    white-space: nowrap;
+  }
+  .players .p .s { color: var(--gold); font-variant-numeric: tabular-nums; margin-left: 4px; }
+  .players .p .t {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 5px;
+    font-size: 10px;
+    color: var(--cream);
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(156,181,163,0.35);
+    border-radius: 3px;
+    font-variant-numeric: tabular-nums;
+    vertical-align: 1px;
+    font-weight: 500;
+  }
+  .players .p .t.f {
+    color: var(--gold);
+    border-color: rgba(197,179,88,0.4);
+    background: rgba(197,179,88,0.08);
+  }
+  .players .p.cut { text-decoration: line-through; opacity: 0.6; }
+  .cutline-row { background: rgba(197,179,88,0.1); }
+  .cutline-cell {
+    text-align: center !important;
+    padding: 6px 8px !important;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold) !important;
+    border-top: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+  }
+  .cut-row { opacity: 0.55; }
+  .cut-row .plr { text-decoration: line-through; }
+  .players .cutchip {
+    display: inline-block;
+    margin-left: 5px;
+    padding: 1px 4px;
+    font-size: 8px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    color: #2a0f0f;
+    background: #c44;
+    border-radius: 2px;
+    text-decoration: none;
+    vertical-align: middle;
+  }
+  .players .p.miss { color: #7a8a9e; font-style: italic; }
+
+  .tb-cell { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+
+  .search-row {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+    background: rgba(0,0,0,0.15);
+  }
+  .search-row input[type="text"] {
+    flex: 1;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--line);
+    color: var(--cream);
+    padding: 8px 12px;
+    border-radius: 3px;
+    font-size: 13px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .search-row input[type="text"]:focus { border-color: var(--gold); }
+  .search-row input[type="text"]::placeholder { color: var(--muted); }
+  .search-clear { padding: 6px 12px; }
+  tr.search-hidden { display: none; }
+  tr.search-match { background: rgba(197,179,88,0.06) !important; }
+  tr.search-match .team-name { color: var(--gold); }
+
+  .wp { font-variant-numeric: tabular-nums; font-weight: 400; color: var(--cream); }
+  .wp-elite, .wp-strong, .wp-live, .wp-faint, .wp-zero { color: var(--cream); }
+  .wp-zero   { color: #5a6a7e; font-weight: 400; }
+
+  tr.leader {
+    background: linear-gradient(90deg, rgba(197,179,88,0.18) 0%, rgba(197,179,88,0.04) 100%) !important;
+    box-shadow: inset 3px 0 0 var(--gold);
+  }
+  tr.leader .team-name { color: var(--gold); }
+  tr.leader .rank { color: var(--cream); }
+  .crown {
+    color: var(--gold);
+    font-size: 11px;
+    margin-left: 4px;
+    text-shadow: 0 0 8px rgba(197,179,88,0.6);
+  }
+
+  /* Leaderboard table (right side) */
+  .board tbody td { font-size: 13.5px; }
+  .board .pos { color: var(--gold); font-weight: 700; width: 42px; }
+  .board .plr { color: var(--cream); font-weight: 600; }
+  .board .thru { color: var(--muted); font-size: 12px; }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    color: var(--muted);
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    border-top: 1px solid var(--line);
+  }
+  footer .gold { color: var(--gold); letter-spacing: 3px; }
+
+  .controls {
+    display: flex; gap: 10px; align-items: center;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 12px;
+  }
+  .btn {
+    background: transparent;
+    border: 1px solid var(--line);
+    color: var(--cream);
+    padding: 7px 14px;
+    border-radius: 3px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    font-size: 11px;
+    cursor: pointer;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+  }
+  .btn:hover { border-color: var(--gold); color: var(--gold); }
+
+  .banner {
+    text-align: center;
+    padding: 10px;
+    font-family: "Helvetica Neue", Arial, sans-serif;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #4a7aaa;
+    background: rgba(197,179,88,0.07);
+    border-bottom: 1px solid var(--line);
+  }
+  a.stealth, a.stealth:visited, a.stealth:active {
+    color: inherit;
+    text-decoration: none;
+    cursor: default;
+  }
+  a.stealth:hover {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="title-row">
+    <div>
+      <h1><svg viewBox="0 0 100 120" style="height:52px;margin-right:14px;vertical-align:middle;display:inline-block" fill="#5b9bd5"><path d="M50 8c-2 0-4 1-5 3l-3 6H28c-3 0-5 2-5 5v2c0 1 0 2 1 3l12 18c-1 2-2 5-2 8 0 8 5 15 12 18v6h-8c-2 0-4 2-4 4v4h-6v6h44v-6h-6v-4c0-2-2-4-4-4h-8v-6c7-3 12-10 12-18 0-3-1-6-2-8l12-18c1-1 1-2 1-3v-2c0-3-2-5-5-5H58l-3-6c-1-2-3-3-5-3zm0 6l2 3H48l2-3zm-20 9h40v1L58 42c-2-2-5-3-8-3s-6 1-8 3L30 24v-1zm20 23c6 0 10 5 10 10s-4 10-10 10-10-5-10-10 4-10 10-10zm-10 28h20v4H40v-4zm-4 10h28v2H36v-2zm-4 6h36v2H32v-2z"/></svg>Cusano <span class="accent">PGA Championship</span> 2026 <span class="accent">·</span> Live Dashboard</h1>
+      <div class="sub">Aronimink Golf Club &nbsp;·&nbsp; 169 Entries &nbsp;·&nbsp; <span id="roundInfo" style="color:var(--gold);">—</span></div>
+    </div>
+    <div class="status">
+      <span class="dot" id="dot"></span>
+      <span id="statusText">Connecting…</span>
+      <button class="btn" id="refreshBtn">Refresh</button>
+    </div>
+  </div>
+</header>
+
+<div class="banner" id="banner">Each entry = sum of 4 golfers' scores-to-par. Cut player penalty = (missed cut by) + worst non-cut score in field for R3/R4. Win % from 25,000-sim Monte Carlo (<a href="https://richmondquant.com" class="stealth">Richmond Quant</a> model v1).</div>
+
+<main>
+  <section class="panel">
+    <h2>Pool Standings <span class="count" id="poolCount"></span></h2>
+    <div class="search-row">
+      <input type="text" id="poolSearch" placeholder="Search entries or golfers…" autocomplete="off" spellcheck="false" />
+      <button class="btn search-clear" id="poolSearchClear" type="button">Clear</button>
+    </div>
+    <div style="max-height: 72vh; overflow: auto;">
+      <table id="poolTable">
+        <thead>
+          <tr>
+            <th data-sort="rank">#</th>
+            <th data-sort="name">Entry</th>
+            <th data-sort="total" class="num">To Par</th>
+            <th data-sort="winpct" class="num" title="Monte Carlo simulated probability this team wins the pool">Win %</th>
+            <th>Roster</th>
+            <th data-sort="tb" class="num" title="Tiebreaker score (sum of tiebreaker picks). Lower wins ties.">TB</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Tournament Leaderboard <span class="count" id="tourCount"></span></h2>
+    <div style="max-height: 78vh; overflow: auto;">
+      <table class="board" id="tourTable">
+        <thead>
+          <tr>
+            <th>Pos</th>
+            <th>Player</th>
+            <th class="num">To Par</th>
+            <th class="num">Thru</th>
+            <th class="num" title="Monte Carlo simulated probability this golfer wins the PGA Championship">Win %</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Powered by <a href="https://richmondquant.com" class="stealth"><span class="gold">Richmond Quant</span></a> &nbsp;·&nbsp; Cusano PGA Championship 2026 &nbsp;·&nbsp; Live data via ESPN &nbsp;·&nbsp; Auto-refresh every 60s
+</footer>
+
+<script>
+// ============================================================
+// POOL ENTRIES
+// ============================================================
+const ENTRIES = [
+  {"name":"Kyle M","players":["Rory McIlroy","Tommy Fleetwood","J.J. Spaun","Russell Henley"],"tiebreakers":["Justin Rose","Jon Rahm"]},
+  {"name":"JV2","players":["Collin Morikawa","Hideki Matsuyama","Patrick Reed","Sam Burns"],"tiebreakers":["Jon Rahm","Ludvig Aberg"]},
+  {"name":"Chocklett","players":["Cameron Young","Brooks Koepka","Ludvig Aberg","Bryson DeChambeau"],"tiebreakers":["Tommy Fleetwood","Jon Rahm"]},
+  {"name":"Matt Regan","players":["Scottie Scheffler","Justin Rose","Keegan Bradley","J.J. Spaun"],"tiebreakers":["Xander Schauffele","Sam Burns"]},
+  {"name":"AlD","players":["Rory McIlroy","Tommy Fleetwood","Justin Rose","Russell Henley"],"tiebreakers":["Tommy Fleetwood","Xander Schauffele"]},
+  {"name":"Scott Kelly","players":["Cameron Young","Russell Henley","Xander Schauffele","Justin Thomas"],"tiebreakers":["Patrick Cantlay","Brooks Koepka"]},
+  {"name":"Janet","players":["Cameron Young","Rickie Fowler","Justin Rose","Tommy Fleetwood"],"tiebreakers":["J.J. Spaun","Keegan Bradley"]},
+  {"name":"ADAM R 1","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Ludvig Aberg"],"tiebreakers":["Russell Henley","Hideki Matsuyama"]},
+  {"name":"Nic","players":["Cameron Young","Xander Schauffele","Russell Henley","Tommy Fleetwood"],"tiebreakers":["Justin Rose","Viktor Hovland"]},
+  {"name":"Matthew Finn 1","players":["Scottie Scheffler","Xander Schauffele","Jon Rahm","Ludvig Aberg"],"tiebreakers":["Tommy Fleetwood","Bryson DeChambeau"]},
+  {"name":"Bryan Lutz","players":["Cameron Young","Xander Schauffele","Tommy Fleetwood","Rickie Fowler"],"tiebreakers":["Justin Rose","Chris Gotterup"]},
+  {"name":"Steve Pollard","players":["Scottie Scheffler","Justin Rose","Tommy Fleetwood","Hideki Matsuyama"],"tiebreakers":["Chris Gotterup","Xander Schauffele"]},
+  {"name":"G MAN1","players":["Rory McIlroy","Tommy Fleetwood","Dustin Johnson","Xander Schauffele"],"tiebreakers":["Jon Rahm","Justin Thomas"]},
+  {"name":"G MAN 2","players":["Scottie Scheffler","Chris Gotterup","Patrick Reed","Shane Lowry"],"tiebreakers":["Tommy Fleetwood","Justin Rose"]},
+  {"name":"Bobby Menendez","players":["Scottie Scheffler","Cameron Young","Xander Schauffele","Bryson DeChambeau"],"tiebreakers":["Jon Rahm","Tommy Fleetwood"]},
+  {"name":"Ryan Dawley","players":["Matt Fitzpatrick","Patrick Cantlay","Russell Henley","Tyrrell Hatton"],"tiebreakers":["Tommy Fleetwood","Xander Schauffele"]},
+  {"name":"Roger Dorn","players":["Scottie Scheffler","Jon Rahm","Bryson DeChambeau","Rickie Fowler"],"tiebreakers":["Ludvig Aberg","Sepp Straka"]},
+  {"name":"WanaWIN","players":["Scottie Scheffler","Xander Schauffele","Jon Rahm","Ludvig Aberg"],"tiebreakers":["Bryson DeChambeau","Tommy Fleetwood"]},
+  {"name":"Gewoldt1","players":["Collin Morikawa","Tommy Fleetwood","Xander Schauffele","Sam Burns"],"tiebreakers":["Brooks Koepka","Viktor Hovland"]},
+  {"name":"Ramos 1","players":["Scottie Scheffler","Tommy Fleetwood","Brooks Koepka","Jon Rahm"],"tiebreakers":["J.J. Spaun","Xander Schauffele"]},
+  {"name":"Gewoldt2","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Viktor Hovland"],"tiebreakers":["Sam Burns","Ludvig Aberg"]},
+  {"name":"TimL 1","players":["Scottie Scheffler","Jacob Bridgeman","Justin Rose","Xander Schauffele"],"tiebreakers":["Tommy Fleetwood","Ludvig Aberg"]},
+  {"name":"Andrew Ravella 1","players":["Scottie Scheffler","Tommy Fleetwood","Chris Gotterup","Harris English"],"tiebreakers":["Justin Rose","Justin Thomas"]},
+  {"name":"Paul chong","players":["Scottie Scheffler","Xander Schauffele","Chris Gotterup","Tommy Fleetwood"],"tiebreakers":["Jordan Spieth","Hideki Matsuyama"]},
+  {"name":"John King 1","players":["Scottie Scheffler","Ludvig Aberg","Jon Rahm","Russell Henley"],"tiebreakers":["Justin Rose","Tommy Fleetwood"]},
+  {"name":"John King 2","players":["Cameron Young","Tommy Fleetwood","Si Woo Kim","Bryson DeChambeau"],"tiebreakers":["Russell Henley","Xander Schauffele"]},
+  {"name":"Orsund","players":["Scottie Scheffler","Xander Schauffele","Justin Rose","Tyrrell Hatton"],"tiebreakers":["Ben Griffin","Patrick Reed"]},
+  {"name":"MJenkins1","players":["Scottie Scheffler","Justin Rose","Tommy Fleetwood","Jon Rahm"],"tiebreakers":["J.J. Spaun","Tyrrell Hatton"]},
+  {"name":"MJenkins2","players":["Rory McIlroy","J.J. Spaun","Tyrrell Hatton","Brooks Koepka"],"tiebreakers":["Akshay Bhatia","Patrick Reed"]},
+  {"name":"Pinseekers","players":["Rory McIlroy","Xander Schauffele","Tommy Fleetwood","Robert MacIntyre"],"tiebreakers":["Jon Rahm","Harris English"]},
+  {"name":"TMoser1","players":["Scottie Scheffler","Tommy Fleetwood","Jon Rahm","Tyrrell Hatton"],"tiebreakers":["J.J. Spaun","Shane Lowry"]},
+  {"name":"TMoser2","players":["Scottie Scheffler","Xander Schauffele","Russell Henley","Jon Rahm"],"tiebreakers":["J.J. Spaun","Tommy Fleetwood"]},
+  {"name":"TMoser3","players":["Cameron Young","J.J. Spaun","Tyrrell Hatton","Bryson DeChambeau"],"tiebreakers":["Xander Schauffele","Ludvig Aberg"]},
+  {"name":"Jeff Brown 1","players":["Cameron Young","Tommy Fleetwood","Xander Schauffele","Ludvig Aberg"],"tiebreakers":["Justin Rose","Patrick Cantlay"]},
+  {"name":"Andrew Ravella 2","players":["Cameron Young","Ludvig Aberg","Justin Rose","Russell Henley"],"tiebreakers":["Tommy Fleetwood","Hideki Matsuyama"]},
+  {"name":"Ma Cusano","players":["Cameron Young","Tommy Fleetwood","Xander Schauffele","Russell Henley"],"tiebreakers":["Sam Burns","Rickie Fowler"]},
+  {"name":"Klc","players":["Scottie Scheffler","Xander Schauffele","Sam Burns","Russell Henley"],"tiebreakers":["Chris Gotterup","Ben Griffin"]},
+  {"name":"SP1","players":["Scottie Scheffler","Xander Schauffele","Jon Rahm","Justin Rose"],"tiebreakers":["Chris Gotterup","Patrick Reed"]},
+  {"name":"SP2","players":["Cameron Young","Ludvig Aberg","Tommy Fleetwood","Russell Henley"],"tiebreakers":["Rickie Fowler","Kurt Kitayama"]},
+  {"name":"CB24","players":["Rory McIlroy","Chris Gotterup","Ludvig Aberg","Xander Schauffele"],"tiebreakers":["Justin Thomas","Bryson DeChambeau"]},
+  {"name":"Maureen Carr","players":["Collin Morikawa","J.J. Spaun","Justin Rose","Ludvig Aberg"],"tiebreakers":["Xander Schauffele","Brooks Koepka"]},
+  {"name":"Joey Delray 1","players":["Rory McIlroy","Hideki Matsuyama","Shane Lowry","Jon Rahm"],"tiebreakers":["Xander Schauffele","Ludvig Aberg"]},
+  {"name":"Joey Delray 2","players":["Rory McIlroy","Xander Schauffele","Jon Rahm","Justin Rose"],"tiebreakers":["Ludvig Aberg","Sepp Straka"]},
+  {"name":"Joey Delray 3","players":["Collin Morikawa","Xander Schauffele","Jon Rahm","Hideki Matsuyama"],"tiebreakers":["Russell Henley","Justin Rose"]},
+  {"name":"Will 1","players":["Scottie Scheffler","J.J. Spaun","Ludvig Aberg","Tyrrell Hatton"],"tiebreakers":["Tommy Fleetwood","Russell Henley"]},
+  {"name":"DeMarco","players":["Scottie Scheffler","Jon Rahm","Tyrrell Hatton","Ludvig Aberg"],"tiebreakers":["Tommy Fleetwood","Bryson DeChambeau"]},
+  {"name":"Cfsalv","players":["Rory McIlroy","Xander Schauffele","Ludvig Aberg","Tyrrell Hatton"],"tiebreakers":["Justin Rose","J.J. Spaun"]},
+  {"name":"Mike Kocur","players":["Cameron Young","Bryson DeChambeau","Jon Rahm","Ludvig Aberg"],"tiebreakers":["Xander Schauffele","Justin Rose"]},
+  {"name":"Jess Tobin 1","players":["Matt Fitzpatrick","Justin Rose","Tommy Fleetwood","Rickie Fowler"],"tiebreakers":["Ludvig Aberg","Jordan Spieth"]},
+  {"name":"Jess Tobin 2","players":["Cameron Young","J.J. Spaun","Xander Schauffele","Russell Henley"],"tiebreakers":["Justin Rose","Tommy Fleetwood"]},
+  {"name":"Todd Adcock","players":["Cameron Young","Jake Knapp","Jordan Spieth","Ben Griffin"],"tiebreakers":["Shane Lowry","Patrick Reed"]},
+  {"name":"Jeff Hodge","players":["Scottie Scheffler","Viktor Hovland","Justin Thomas","Xander Schauffele"],"tiebreakers":["Jon Rahm","Corey Conners"]},
+  {"name":"Jeff Hodge 2","players":["Collin Morikawa","Justin Thomas","Jordan Spieth","Dustin Johnson"],"tiebreakers":["Jon Rahm","Tommy Fleetwood"]},
+  {"name":"ET","players":["Scottie Scheffler","Xander Schauffele","Ludvig Aberg","Tommy Fleetwood"],"tiebreakers":["Russell Henley","Corey Conners"]},
+  {"name":"J powers 1","players":["Scottie Scheffler","Justin Rose","Ludvig Aberg","Cameron Smith"],"tiebreakers":["Sam Burns","Viktor Hovland"]},
+  {"name":"J powers 2","players":["Rory McIlroy","Hideki Matsuyama","Xander Schauffele","Patrick Cantlay"],"tiebreakers":["Bryson DeChambeau","Si Woo Kim"]},
+  {"name":"MT19","players":["Scottie Scheffler","Russell Henley","Ben Griffin","Tommy Fleetwood"],"tiebreakers":["Brooks Koepka","Justin Thomas"]},
+  {"name":"Wags 1","players":["Rory McIlroy","Ludvig Aberg","Xander Schauffele","Viktor Hovland"],"tiebreakers":["J.J. Spaun","Tommy Fleetwood"]},
+  {"name":"Billy King","players":["Scottie Scheffler","Xander Schauffele","Brooks Koepka","Rickie Fowler"],"tiebreakers":["Tommy Fleetwood","Chris Gotterup"]},
+  {"name":"ADAM R 2","players":["Scottie Scheffler","Justin Thomas","Si Woo Kim","Harris English"],"tiebreakers":["Ben Griffin","Chris Kirk"]},
+  {"name":"chenaultra","players":["Cameron Young","Tommy Fleetwood","Chris Gotterup","Xander Schauffele"],"tiebreakers":["J.J. Spaun","Ben Griffin"]},
+  {"name":"Daisy doodle dandy🐶","players":["Scottie Scheffler","Jon Rahm","Xander Schauffele","Bryson DeChambeau"],"tiebreakers":["Hideki Matsuyama","Patrick Cantlay"]},
+  {"name":"Daisydoodledandy2🐶","players":["Scottie Scheffler","Tommy Fleetwood","Ludvig Aberg","Sam Burns"],"tiebreakers":["Robert MacIntyre","Justin Thomas"]},
+  {"name":"dbell","players":["Cameron Young","Ludvig Aberg","Russell Henley","Xander Schauffele"],"tiebreakers":["J.J. Spaun","Chris Gotterup"]},
+  {"name":"Kinzel","players":["Scottie Scheffler","Xander Schauffele","Bryson DeChambeau","Ludvig Aberg"],"tiebreakers":["Tommy Fleetwood","Brooks Koepka"]},
+  {"name":"Stroud 1","players":["Scottie Scheffler","Justin Rose","Tommy Fleetwood","Xander Schauffele"],"tiebreakers":["Robert MacIntyre","Sepp Straka"]},
+  {"name":"Miah Hasson","players":["Rory McIlroy","Ludvig Aberg","Jon Rahm","Brooks Koepka"],"tiebreakers":["Bryson DeChambeau","Xander Schauffele"]},
+  {"name":"Bob Sacamano","players":["Scottie Scheffler","Chris Gotterup","Harris English","Sam Burns"],"tiebreakers":["Jordan Spieth","Justin Rose"]},
+  {"name":"Bushwood country club","players":["Cameron Young","Harris English","Adam Scott","Justin Rose"],"tiebreakers":["Jordan Spieth","Ludvig Aberg"]},
+  {"name":"Colleen Menke 1","players":["Scottie Scheffler","Ludvig Aberg","Tommy Fleetwood","Xander Schauffele"],"tiebreakers":["Justin Rose","Russell Henley"]},
+  {"name":"Colleen Menke 2","players":["Cameron Young","Justin Rose","J.J. Spaun","Akshay Bhatia"],"tiebreakers":["Tommy Fleetwood","Robert MacIntyre"]},
+  {"name":"Erik White","players":["Cameron Young","Tommy Fleetwood","Russell Henley","Xander Schauffele"],"tiebreakers":["Justin Rose","Chris Gotterup"]},
+  {"name":"Justin Soccol","players":["Scottie Scheffler","Tommy Fleetwood","Patrick Cantlay","Ludvig Aberg"],"tiebreakers":["Chris Gotterup","Xander Schauffele"]},
+  {"name":"Charlie 1","players":["Scottie Scheffler","Jordan Spieth","Robert MacIntyre","J.J. Spaun"],"tiebreakers":["Si Woo Kim","Cameron Smith"]},
+  {"name":"Justin Soccol 2","players":["Cameron Young","Ludvig Aberg","Tyrrell Hatton","J.J. Spaun"],"tiebreakers":["Tommy Fleetwood","Shane Lowry"]},
+  {"name":"Adam R 3","players":["Rory McIlroy","Justin Rose","J.J. Spaun","Shane Lowry"],"tiebreakers":["Patrick Reed","Brian Harman"]},
+  {"name":"Chris Sheridan 1","players":["Rory McIlroy","Chris Gotterup","Viktor Hovland","Ludvig Aberg"],"tiebreakers":["Justin Rose","Hideki Matsuyama"]},
+  {"name":"Chris Sheridan 2","players":["Scottie Scheffler","Chris Gotterup","Bryson DeChambeau","Jon Rahm"],"tiebreakers":["Ludvig Aberg","J.J. Spaun"]},
+  {"name":"Chris Sheridan 3","players":["Scottie Scheffler","Jon Rahm","Bryson DeChambeau","Ludvig Aberg"],"tiebreakers":["Chris Gotterup","Tommy Fleetwood"]},
+  {"name":"Jeff OB","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Bryson DeChambeau"],"tiebreakers":["Justin Rose","Ludvig Aberg"]},
+  {"name":"Bibo","players":["Cameron Young","Xander Schauffele","Ludvig Aberg","Bryson DeChambeau"],"tiebreakers":["Justin Rose","Jon Rahm"]},
+  {"name":"TK1","players":["Rory McIlroy","Tommy Fleetwood","Justin Rose","Ludvig Aberg"],"tiebreakers":["Hideki Matsuyama","Sungjae Im"]},
+  {"name":"Andrew Bell","players":["Cameron Young","Ludvig Aberg","Tommy Fleetwood","Viktor Hovland"],"tiebreakers":["Jordan Spieth","Akshay Bhatia"]},
+  {"name":"Jeff Carr 1","players":["Scottie Scheffler","Ludvig Aberg","Justin Rose","Rickie Fowler"],"tiebreakers":["Justin Thomas","Xander Schauffele"]},
+  {"name":"Rob M 1","players":["Scottie Scheffler","Tommy Fleetwood","Justin Thomas","Bryson DeChambeau"],"tiebreakers":["Ludvig Aberg","Chris Gotterup"]},
+  {"name":"John King 3","players":["Scottie Scheffler","Tyrrell Hatton","Patrick Cantlay","Rickie Fowler"],"tiebreakers":["Tommy Fleetwood","Ludvig Aberg"]},
+  {"name":"Al Bartolini","players":["Scottie Scheffler","Justin Rose","Brooks Koepka","Jon Rahm"],"tiebreakers":["Xander Schauffele","Ludvig Aberg"]},
+  {"name":"KG16A","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Jon Rahm"],"tiebreakers":["Justin Rose","Ludvig Aberg"]},
+  {"name":"KG16B","players":["Collin Morikawa","Justin Rose","Ludvig Aberg","Patrick Cantlay"],"tiebreakers":["Tommy Fleetwood","Xander Schauffele"]},
+  {"name":"TeddyMel1","players":["Matt Fitzpatrick","Tommy Fleetwood","Ludvig Aberg","Justin Thomas"],"tiebreakers":["Justin Rose","Robert MacIntyre"]},
+  {"name":"Bryan Lutz 2","players":["Scottie Scheffler","Brooks Koepka","J.J. Spaun","Justin Rose"],"tiebreakers":["Tommy Fleetwood","Bryson DeChambeau"]},
+  {"name":"Tim B","players":["Scottie Scheffler","Ludvig Aberg","Tyrrell Hatton","Rickie Fowler"],"tiebreakers":["Xander Schauffele","Tommy Fleetwood"]},
+  {"name":"Jilardi","players":["Scottie Scheffler","Brooks Koepka","Sam Burns","Patrick Cantlay"],"tiebreakers":["Si Woo Kim","Robert MacIntyre"]},
+  {"name":"Mark Burkhardt","players":["Cameron Young","Tommy Fleetwood","Russell Henley","Chris Gotterup"],"tiebreakers":["Patrick Cantlay","Xander Schauffele"]},
+  {"name":"Nate H1","players":["Scottie Scheffler","Tommy Fleetwood","Shane Lowry","Rickie Fowler"],"tiebreakers":["Ludvig Aberg","Justin Thomas"]},
+  {"name":"Nate H2","players":["Matt Fitzpatrick","Justin Rose","Xander Schauffele","Jon Rahm"],"tiebreakers":["Ben Griffin","Chris Gotterup"]},
+  {"name":"Nate H3","players":["Cameron Young","J.J. Spaun","Justin Thomas","Max Homa"],"tiebreakers":["Tommy Fleetwood","Hideki Matsuyama"]},
+  {"name":"BRAvella","players":["Scottie Scheffler","Ludvig Aberg","Justin Thomas","Xander Schauffele"],"tiebreakers":["Jon Rahm","Bryson DeChambeau"]},
+  {"name":"Justin L 1","players":["Scottie Scheffler","Chris Gotterup","Ludvig Aberg","Viktor Hovland"],"tiebreakers":["Tommy Fleetwood","Robert MacIntyre"]},
+  {"name":"DANCOTT","players":["Scottie Scheffler","Tommy Fleetwood","Justin Rose","Chris Gotterup"],"tiebreakers":["Robert MacIntyre","J.J. Spaun"]},
+  {"name":"MGOBLUE","players":["Cameron Young","Tommy Fleetwood","Xander Schauffele","Jon Rahm"],"tiebreakers":["Bryson DeChambeau","Ludvig Aberg"]},
+  {"name":"KCCOTT","players":["Scottie Scheffler","Bryson DeChambeau","Ben Griffin","Maverick McNealy"],"tiebreakers":["Viktor Hovland","Jon Rahm"]},
+  {"name":"SHELBYCO","players":["Matt Fitzpatrick","Tommy Fleetwood","Shane Lowry","Patrick Reed"],"tiebreakers":["Justin Thomas","Jordan Spieth"]},
+  {"name":"David B","players":["Scottie Scheffler","Xander Schauffele","Justin Thomas","Ludvig Aberg"],"tiebreakers":["Tommy Fleetwood","Robert MacIntyre"]},
+  {"name":"Ethan 1","players":["Cameron Young","Bryson DeChambeau","Ludvig Aberg","Xander Schauffele"],"tiebreakers":["Russell Henley","Chris Gotterup"]},
+  {"name":"Ethan 2","players":["Scottie Scheffler","Tommy Fleetwood","Justin Thomas","Jon Rahm"],"tiebreakers":["Justin Rose","Xander Schauffele"]},
+  {"name":"RWC1","players":["Scottie Scheffler","Tommy Fleetwood","Brooks Koepka","Chris Gotterup"],"tiebreakers":["Justin Rose","J.J. Spaun"]},
+  {"name":"Austin jay","players":["Collin Morikawa","Xander Schauffele","Jordan Spieth","Justin Thomas"],"tiebreakers":["Tommy Fleetwood","Akshay Bhatia"]},
+  {"name":"Jon Peterson","players":["Scottie Scheffler","Chris Gotterup","Jon Rahm","Rickie Fowler"],"tiebreakers":["Robert MacIntyre","Justin Thomas"]},
+  {"name":"Shawn Moran","players":["Cameron Young","Brooks Koepka","Jon Rahm","Xander Schauffele"],"tiebreakers":["Sepp Straka","Jordan Spieth"]},
+  {"name":"Michael Corbett","players":["Collin Morikawa","Jon Rahm","Viktor Hovland","Jordan Spieth"],"tiebreakers":["Maverick McNealy","Max Homa"]},
+  {"name":"Molinari1","players":["Scottie Scheffler","Chris Gotterup","J.J. Spaun","Jordan Spieth"],"tiebreakers":["Justin Rose","Ludvig Aberg"]},
+  {"name":"Molinari2","players":["Scottie Scheffler","Ludvig Aberg","Sepp Straka","Tommy Fleetwood"],"tiebreakers":["Si Woo Kim","Jacob Bridgeman"]},
+  {"name":"Molinari3","players":["Scottie Scheffler","Justin Thomas","Akshay Bhatia","Jordan Spieth"],"tiebreakers":["Tommy Fleetwood","Justin Rose"]},
+  {"name":"Osmulski1","players":["Scottie Scheffler","Shane Lowry","Chris Gotterup","Sepp Straka"],"tiebreakers":["Ludvig Aberg","Hideki Matsuyama"]},
+  {"name":"Osmulski2","players":["Rory McIlroy","Sepp Straka","Akshay Bhatia","Justin Rose"],"tiebreakers":["Ben Griffin","Robert MacIntyre"]},
+  {"name":"Osmulski3","players":["Cameron Young","Chris Gotterup","Shane Lowry","Ludvig Aberg"],"tiebreakers":["Sam Burns","Patrick Cantlay"]},
+  {"name":"Matt Brown","players":["Scottie Scheffler","Ludvig Aberg","Jon Rahm","Tommy Fleetwood"],"tiebreakers":["Xander Schauffele","Bryson DeChambeau"]},
+  {"name":"Baxter","players":["Scottie Scheffler","Robert MacIntyre","Tyrrell Hatton","Sam Burns"],"tiebreakers":["Tommy Fleetwood","Viktor Hovland"]},
+  {"name":"Kenney147","players":["Rory McIlroy","Justin Rose","Tommy Fleetwood","Bryson DeChambeau"],"tiebreakers":["Xander Schauffele","Russell Henley"]},
+  {"name":"PDR","players":["Matt Fitzpatrick","Sam Burns","Bryson DeChambeau","Dustin Johnson"],"tiebreakers":["Jon Rahm","Hideki Matsuyama"]},
+  {"name":"Adam Cusano","players":["Scottie Scheffler","Tommy Fleetwood","Sam Burns","Tyrrell Hatton"],"tiebreakers":["Xander Schauffele","Jon Rahm"]},
+  {"name":"Nuzie 1","players":["Matt Fitzpatrick","Chris Gotterup","Xander Schauffele","Tyrrell Hatton"],"tiebreakers":["Tommy Fleetwood","Russell Henley"]},
+  {"name":"Nuzie 2","players":["Cameron Young","Tommy Fleetwood","Justin Rose","Sam Burns"],"tiebreakers":["Chris Gotterup","Patrick Reed"]},
+  {"name":"Bowen","players":["Matt Fitzpatrick","Tommy Fleetwood","Justin Thomas","Viktor Hovland"],"tiebreakers":["Hideki Matsuyama","Patrick Cantlay"]},
+  {"name":"Sorgi1","players":["Scottie Scheffler","Tommy Fleetwood","Rickie Fowler","Jordan Spieth"],"tiebreakers":["Ludvig Aberg","Justin Thomas"]},
+  {"name":"Sorgi2","players":["Cameron Young","Si Woo Kim","Kurt Kitayama","Justin Thomas"],"tiebreakers":["Tommy Fleetwood","J.J. Spaun"]},
+  {"name":"Sorgi3","players":["Scottie Scheffler","Tommy Fleetwood","Chris Gotterup","Patrick Reed"],"tiebreakers":["Xander Schauffele","Jordan Spieth"]},
+  {"name":"Roger C 1","players":["Scottie Scheffler","Justin Thomas","Brooks Koepka","Ben Griffin"],"tiebreakers":["Xander Schauffele","Ben Griffin"]},
+  {"name":"Roger C 2","players":["Rory McIlroy","Chris Gotterup","Justin Thomas","Bryson DeChambeau"],"tiebreakers":["Justin Rose","Xander Schauffele"]},
+  {"name":"Roger C 3","players":["Cameron Young","Tommy Fleetwood","Xander Schauffele","Bryson DeChambeau"],"tiebreakers":["Ben Griffin","Ludvig Aberg"]},
+  {"name":"Holpe In One","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Ludvig Aberg"],"tiebreakers":["Justin Rose","Brooks Koepka"]},
+  {"name":"Jonah 1","players":["Scottie Scheffler","Chris Gotterup","Russell Henley","Jon Rahm"],"tiebreakers":["Jordan Spieth","Robert MacIntyre"]},
+  {"name":"Vincent Mojica","players":["Scottie Scheffler","Justin Rose","Ludvig Aberg","Brooks Koepka"],"tiebreakers":["Chris Gotterup","Tommy Fleetwood"]},
+  {"name":"Mark Liszewski","players":["Scottie Scheffler","Xander Schauffele","Ludvig Aberg","Bryson DeChambeau"],"tiebreakers":["Jon Rahm","Tommy Fleetwood"]},
+  {"name":"Mike Williams","players":["Cameron Young","Russell Henley","Chris Gotterup","Patrick Cantlay"],"tiebreakers":["Tommy Fleetwood","Rickie Fowler"]},
+  {"name":"Vincent Mojica2","players":["Rory McIlroy","Chris Gotterup","Jordan Spieth","Xander Schauffele"],"tiebreakers":["Ludvig Aberg","Justin Rose"]},
+  {"name":"Vincent Mojica3","players":["Matt Fitzpatrick","Tommy Fleetwood","Bryson DeChambeau","Tyrrell Hatton"],"tiebreakers":["Justin Rose","Justin Thomas"]},
+  {"name":"Felipe","players":["Scottie Scheffler","Chris Gotterup","Xander Schauffele","Ludvig Aberg"],"tiebreakers":["Justin Rose","J.J. Spaun"]},
+  {"name":"Drewlarry","players":["Scottie Scheffler","Chris Gotterup","Justin Thomas","Bryson DeChambeau"],"tiebreakers":["Tommy Fleetwood","J.J. Spaun"]},
+  {"name":"Lou Duh","players":["Cameron Young","Ludvig Aberg","Chris Gotterup","Tommy Fleetwood"],"tiebreakers":["Si Woo Kim","Jordan Spieth"]},
+  {"name":"Scott Menke","players":["Scottie Scheffler","Nicolai Højgaard","Ludvig Aberg","Matt Fitzpatrick"],"tiebreakers":["Tommy Fleetwood","Xander Schauffele"]},
+  {"name":"Andrew 1","players":["Scottie Scheffler","Xander Schauffele","Jon Rahm","Tommy Fleetwood"],"tiebreakers":["Ludvig Aberg","Bryson DeChambeau"]},
+  {"name":"Scott Menke - 2","players":["Cameron Young","Ludvig Aberg","Tommy Fleetwood","Rickie Fowler"],"tiebreakers":["Tyrrell Hatton","Justin Thomas"]},
+  {"name":"Andrew2","players":["Rory McIlroy","Bryson DeChambeau","Patrick Reed","Russell Henley"],"tiebreakers":["Xander Schauffele","Jon Rahm"]},
+  {"name":"Andrew 3","players":["Cameron Young","Ludvig Aberg","Rickie Fowler","Justin Rose"],"tiebreakers":["Xander Schauffele","Tommy Fleetwood"]},
+  {"name":"Michael Shattuck","players":["Scottie Scheffler","Brooks Koepka","Bryson DeChambeau","J.J. Spaun"],"tiebreakers":["Ludvig Aberg","Akshay Bhatia"]},
+  {"name":"Jeppson 8","players":["Rory McIlroy","Hideki Matsuyama","Xander Schauffele","Patrick Cantlay"],"tiebreakers":["Tommy Fleetwood","Chris Gotterup"]},
+  {"name":"Jeppson 88","players":["Scottie Scheffler","Akshay Bhatia","Gary Woodland","Rickie Fowler"],"tiebreakers":["Justin Thomas","Jordan Spieth"]},
+  {"name":"TSully1","players":["Scottie Scheffler","Tommy Fleetwood","Xander Schauffele","Ludvig Aberg"],"tiebreakers":["Justin Rose","Patrick Reed"]},
+  {"name":"TSully2","players":["Cameron Young","Xander Schauffele","Patrick Cantlay","Jordan Spieth"],"tiebreakers":["Sam Burns","Brooks Koepka"]},
+  {"name":"TSully3","players":["Scottie Scheffler","Justin Rose","Chris Gotterup","J.J. Spaun"],"tiebreakers":["J.J. Spaun","Jon Rahm"]},
+  {"name":"WanaWinner","players":["Rory McIlroy","Xander Schauffele","Ludvig Aberg","Tommy Fleetwood"],"tiebreakers":["Jon Rahm","Chris Gotterup"]},
+  {"name":"Nick Jameson 1","players":["Collin Morikawa","Ludvig Aberg","Xander Schauffele","Viktor Hovland"],"tiebreakers":["Chris Gotterup","Sepp Straka"]},
+  {"name":"Nick Jameson 2","players":["Scottie Scheffler","Xander Schauffele","Ludvig Aberg","Hideki Matsuyama"],"tiebreakers":["J.J. Spaun","Justin Thomas"]},
+  {"name":"Andrew Burke","players":["Rory McIlroy","Brooks Koepka","Chris Gotterup","Bryson DeChambeau"],"tiebreakers":["Justin Rose","Hideki Matsuyama"]},
+  {"name":"Rob T Joe D","players":["Collin Morikawa","Xander Schauffele","Ludvig Aberg","Brooks Koepka"],"tiebreakers":["Robert MacIntyre","Justin Thomas"]},
+  {"name":"Danny J","players":["Cameron Young","Patrick Cantlay","Justin Rose","Ludvig Aberg"],"tiebreakers":["Tommy Fleetwood","Russell Henley"]},
+  {"name":"jeffrey ferrazano","players":["Matt Fitzpatrick","Tommy Fleetwood","Ludvig Aberg","Thomas Detry"],"tiebreakers":["Sepp Straka","Brooks Koepka"]},
+  {"name":"jeffrey ferrazano2","players":["Matt Fitzpatrick","Tommy Fleetwood","Sepp Straka","Ludvig Aberg"],"tiebreakers":["Brooks Koepka","Patrick Cantlay"]},
+  {"name":"Lefevre 1","players":["Scottie Scheffler","Xander Schauffele","Sam Burns","Patrick Reed"],"tiebreakers":["Justin Thomas","Chris Gotterup"]},
+  {"name":"Tweasy numba one!","players":["Scottie Scheffler","Ludvig Aberg","Kurt Kitayama","Rickie Fowler"],"tiebreakers":["Tommy Fleetwood","J.J. Spaun"]},
+  {"name":"Fredwa33","players":["Matt Fitzpatrick","Justin Thomas","Viktor Hovland","Si Woo Kim"],"tiebreakers":["Patrick Cantlay","Xander Schauffele"]},
+  {"name":"Jordan Naut","players":["Scottie Scheffler","Xander Schauffele","Sam Burns","Jordan Spieth"],"tiebreakers":["Justin Thomas","Viktor Hovland"]},
+  {"name":"Donnini 1","players":["Cameron Young","Tommy Fleetwood","Justin Rose","Ludvig Aberg"],"tiebreakers":["J.J. Spaun","Xander Schauffele"]},
+  {"name":"Andrew Burke 2","players":["Rory McIlroy","Justin Rose","Jason Day","Rickie Fowler"],"tiebreakers":["Xander Schauffele","Hideki Matsuyama"]},
+  {"name":"Donnini 2","players":["Matt Fitzpatrick","Russell Henley","J.J. Spaun","Xander Schauffele"],"tiebreakers":["Akshay Bhatia","Ludvig Aberg"]},
+  {"name":"Tom Sic","players":["Scottie Scheffler","Tommy Fleetwood","Viktor Hovland","Xander Schauffele"],"tiebreakers":["Ludvig Aberg","Justin Thomas"]},
+  {"name":"J9","players":["Scottie Scheffler","Viktor Hovland","Collin Morikawa","Xander Schauffele"],"tiebreakers":["Si Woo Kim","Sepp Straka"]}
+];
+
+
+
+// ============================================================
+// NAME NORMALIZATION — user keys are first names or surnames
+// Map each pool key -> canonical (lowercase) match string(s) that
+// should appear in the ESPN player displayName.
+// ============================================================
+// Cusano pool uses full golfer names. Aliases below handle:
+//   1. Substring match (most names just work via .includes())
+//   2. Common typos in user submissions
+//   3. Diacritic-stripped variants (handled by stripDiacritics elsewhere)
+//
+// Keys are LOWERCASED user-submitted names; values are arrays of
+// substring needles to look for in the ESPN displayName (also lowercased
+// and diacritic-stripped).
+// ============================================================
+const NAME_ALIASES = {
+  // Typo fixes (these are real entries from the form)
+  "bryson dechambeu":  ["dechambeau"],
+  "corey connors":     ["conners"],
+  "john rahm":         ["rahm"],
+  "russel henley":     ["henley"],
+  // Everything else falls through to default substring match on the lowered name
+};
+
+// Default fallback: if no alias hit, treat the whole lowered name as a needle
+function getNeedles(userName) {
+  const k = userName.toLowerCase().trim();
+  if (NAME_ALIASES[k]) return NAME_ALIASES[k];
+  return [k];
+}
+
+// Cut penalty here is dynamic per-round (computed in simulator), but we
+// still need a baseline penalty for "not in field" players in the static
+// scoring path. Cusano rules: scored equal to worst selected golfer for
+// every round. We approximate that with a moderately high constant for
+// the live scoreboard display, while the simulator does it properly.
+const MISSING_PENALTY = 10;
+
+// ============================================================
+// ESPN DATA
+// ============================================================
+const ESPN_URL = "https://site.api.espn.com/apis/site/v2/sports/golf/leaderboard?league=pga";
+
+// Fallback: if the league query returns something else, try the generic endpoint.
+const ESPN_FALLBACK = "https://site.api.espn.com/apis/site/v2/sports/golf/pga/leaderboard";
+
+async function fetchLeaderboard() {
+  const urls = [ESPN_URL, ESPN_FALLBACK];
+  let lastErr;
+  for (const u of urls) {
+    try {
+      const r = await fetch(u, { cache: "no-store" });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const j = await r.json();
+      const result = extractPlayers(j);
+      if (result.players.length) return { ...result, raw: j };
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr || new Error("No data");
+}
+
+function extractPlayers(json) {
+  const out = [];
+  let roundInfo = { name: "", round: "", status: "" };
+  const events = json && json.events ? json.events : [];
+  const preferred = events.find(e => /master/i.test(e.name || e.shortName || "")) || events[0];
+  if (!preferred) return { players: out, roundInfo };
+
+  roundInfo.name = preferred.shortName || preferred.name || "";
+  // NOTE: We deliberately do NOT trust preferred.status.period or status.type
+  // here — ESPN updates these lazily between rounds. Round info is derived
+  // from the actual player data below.
+
+  const comp = (preferred.competitions && preferred.competitions[0]) || null;
+  if (!comp) return { players: out, roundInfo };
+
+  const competitors = comp.competitors || [];
+
+  // First pass: extract everything
+  const rawList = [];
+  for (const c of competitors) {
+    const athlete = c.athlete || {};
+    const name = athlete.displayName || athlete.fullName || "";
+    if (!name) continue;
+
+    let pos = "";
+    let thruRaw = null;
+    let toPar = null;
+    let statusName = "";
+    let isCompleteHere = false;
+    let linescoresCount = 0;
+
+    if (c.status) {
+      statusName = (c.status.type && (c.status.type.description || c.status.type.name)) || c.status.displayValue || "";
+      if (c.status.position && c.status.position.displayName) pos = c.status.position.displayName;
+
+      if (typeof c.status.thru !== "undefined" && c.status.thru !== null) {
+        thruRaw = c.status.thru;
+      }
+      const typeName = (c.status.type && (c.status.type.name || "")).toLowerCase();
+      const typeState = (c.status.type && (c.status.type.state || "")).toLowerCase();
+      const dispVal = (c.status.displayValue || "").toString().trim();
+      isCompleteHere = typeState === "post" || /final|complete/i.test(typeName) || /^F(\s|$|\()/.test(dispVal);
+      // If displayValue is a pure number, prefer that as thru
+      if ((thruRaw === null || thruRaw === 0) && /^\d{1,2}$/.test(dispVal)) {
+        thruRaw = parseInt(dispVal, 10);
+      }
+    }
+
+    // Count linescores — each completed round produces one
+    if (Array.isArray(c.linescores)) {
+      linescoresCount = c.linescores.filter(ls => {
+        if (!ls) return false;
+        const dv = (ls.displayValue || "").toString().trim();
+        // Require an actual displayValue that isn't empty or a placeholder dash
+        if (!dv || dv === "-" || dv === "--") return false;
+        // value of 0 with no displayValue = placeholder; value > 0 = real round
+        if (typeof ls.value === "number" && ls.value > 0) return true;
+        // Or any non-empty displayValue that isn't a tee time
+        return /^\d/.test(dv);
+      }).length;
+    }
+
+    if (Array.isArray(c.statistics)) {
+      for (const s of c.statistics) {
+        const nm = (s.name || "").toLowerCase();
+        if (nm === "scoretopar" || nm === "tofinish" || nm === "scoreToPar".toLowerCase()) {
+          const v = parseScore(s.displayValue);
+          if (v !== null) toPar = v;
+        }
+      }
+    }
+    if (toPar === null && c.score) {
+      const v = parseScore(typeof c.score === "string" ? c.score : c.score.displayValue);
+      if (v !== null) toPar = v;
+    }
+
+    const cut = /cut|WD|DQ|withdraw/i.test(statusName) || /CUT|WD|DQ/i.test(pos);
+
+    rawList.push({
+      name, pos, thruRaw, toPar, cut, statusName,
+      isCompleteHere, linescoresCount
+    });
+  }
+
+  // Second pass: derive round info first (we need the round number to
+  // interpret thru correctly), then derive each player's thru display.
+
+  // ----- Date-based round detection -----
+  // PGA Championship 2026: May 14 = R1, May 15 = R2, May 16 = R3, May 17 = R4
+  let currentRoundNum;
+  let statusLabel;
+  {
+    const TOURNEY_START = new Date(2026, 4, 14);
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const diffDays = Math.floor((today - TOURNEY_START) / (1000*60*60*24));
+    currentRoundNum = Math.max(1, Math.min(4, diffDays + 1));
+
+    const live = rawList.filter(r => !r.cut);
+    let anyMidRound = false;
+    let anyStarted = false;
+    for (const r of live) {
+      const t = r.thruRaw;
+      if (t !== null && t > 0 && t < 18) anyMidRound = true;
+      if (t !== null && t > 0) anyStarted = true;
+    }
+    if (anyMidRound) statusLabel = "In Progress";
+    else if (anyStarted) statusLabel = "Final";
+    else statusLabel = "Not Started";
+
+    if (diffDays > 3) { currentRoundNum = 4; statusLabel = "Final"; }
+    roundInfo.round = "Round " + currentRoundNum;
+    roundInfo.status = statusLabel;
+  }
+
+  // ----- Per-player thru derivation, round-aware -----
+  // Rules:
+  //   currentRound == 1:
+  //     thru = 0/null → "" (not teed off)
+  //     thru = 1..17  → "N" (in progress)
+  //     thru = 18     → "F"
+  //   currentRound >= 2:
+  //     thru = 0/null AND has prior linescores → "—" (hasn't teed off TODAY)
+  //     thru = 1..17  → "N" (mid-round today)
+  //     thru = 18     → "F" (today's round complete)
+  //     thru = 0/null AND no prior linescores → "" (no info)
+  for (const r of rawList) {
+    let thruOut = "";
+    const t = r.thruRaw;
+    if (t !== null && t > 0 && t < 18) {
+      thruOut = String(t);
+    } else if (t === 18 || r.isCompleteHere) {
+      thruOut = "18";  // today's round done
+    } else if (currentRoundNum >= 2 && r.linescoresCount >= 1) {
+      // Past R1, hasn't started today's round → dash
+      thruOut = "—";
+    }
+
+    out.push({
+      name: r.name,
+      nameLc: stripDiacritics(r.name.toLowerCase()),
+      pos: r.pos || "",
+      thru: thruOut,
+      toPar: r.toPar,
+      cut: r.cut,
+      status: r.statusName
+    });
+  }
+
+  return { players: out, roundInfo };
+}
+
+function parseScore(v) {
+  if (v === null || typeof v === "undefined") return null;
+  if (typeof v === "number") return v;
+  const s = String(v).trim();
+  if (!s) return null;
+  if (/^E$/i.test(s)) return 0;
+  const m = s.match(/^([+-]?)(\d+)$/);
+  if (m) return parseInt((m[1] === "-" ? "-" : "") + m[2], 10);
+  // Accept things like "-3" straight
+  const n = Number(s);
+  return isNaN(n) ? null : n;
+}
+
+function stripDiacritics(s) {
+  // NFD + strip combining marks handles most accents (é→e, ñ→n, etc.)
+  // but Nordic letters like ø (U+00F8) and å (U+00E5) are single codepoints
+  // that NFD does NOT decompose. We handle those explicitly.
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[øØ]/g, m => m === 'ø' ? 'o' : 'O')
+    .replace(/[åÅ]/g, m => m === 'å' ? 'a' : 'A')
+    .replace(/[æÆ]/g, m => m === 'æ' ? 'ae' : 'AE')
+    .replace(/[ðÐ]/g, m => m === 'ð' ? 'd' : 'D');
+}
+
+// ============================================================
+// MATCHING
+// ============================================================
+function matchPlayer(key, players) {
+  const needles = getNeedles(key);
+  for (const a of needles) {
+    const needle = stripDiacritics(a.toLowerCase());
+    const hit = players.find(p => p.nameLc.includes(needle));
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+let sortKey = "total";
+let sortDir = 1; // 1 asc
+
+function formatScore(v) {
+  if (v === null || typeof v === "undefined") return "—";
+  if (v === 0) return "E";
+  return v > 0 ? "+" + v : String(v);
+}
+function scoreClass(v) {
+  if (v === null || typeof v === "undefined") return "score-e";
+  if (v < 0) return "score-neg";
+  if (v === 0) return "score-e";
+  return "score-pos";
+}
+
+// Display label for a matched player — special-cases multi-word given names
+// so "Min Woo Lee" doesn't collapse to just "Lee"
+function displayLabel(fullName) {
+  const lc = fullName.toLowerCase();
+  if (lc.includes("min woo lee")) return "Min Woo";
+  if (lc.includes("si woo kim")) return "Si Woo";
+  if (lc.includes("tom kim")) return "T. Kim";
+  if (lc.includes("michael kim")) return "M. Kim";
+  if (lc.includes("cameron young")) return "Young";
+  if (lc.includes("cameron smith")) return "C. Smith";
+  if (lc.includes("justin rose")) return "Rose";
+  if (lc.includes("justin thomas")) return "Thomas";
+  if (lc.includes("patrick reed")) return "Reed";
+  if (lc.includes("adam scott")) return "Scott";
+  if (lc.includes("jason day")) return "Day";
+  if (lc.includes("sam burns")) return "Burns";
+  if (lc.includes("shane lowry")) return "Lowry";
+  if (lc.includes("nicolai højgaard") || lc.includes("nicolai hojgaard")) return "N. Højgaard";
+  if (lc.includes("rasmus højgaard") || lc.includes("rasmus hojgaard")) return "R. Højgaard";
+  // Default: last token
+  return fullName.split(" ").slice(-1)[0];
+}
+
+function scoreEntries(players) {
+  return ENTRIES.map(e => {
+    const enrichOne = k => {
+      const m = matchPlayer(k, players);
+      if (!m) return { key: k, match: null, toPar: MISSING_PENALTY, cut: false, missing: true };
+      const toPar = (m.toPar === null || typeof m.toPar === "undefined") ? 0 : m.toPar;
+      const effective = m.cut ? MISSING_PENALTY : toPar;
+      return { key: k, match: m, toPar: effective, cut: m.cut, missing: false };
+    };
+    const enriched = e.players.map(enrichOne);
+    const total = enriched.reduce((a, p) => a + (p.toPar || 0), 0);
+    const tbEnriched = (e.tiebreakers || []).map(enrichOne);
+    const tbTotal = tbEnriched.reduce((a, p) => a + (p.toPar || 0), 0);
+    return { entry: e, players: enriched, total, tiebreakers: tbEnriched, tbTotal };
+  });
+}
+
+function renderPool(rows, teamWinPct) {
+  rows = rows.slice().sort((a, b) => {
+    let va, vb;
+    if (sortKey === "name") { va = a.entry.name.toLowerCase(); vb = b.entry.name.toLowerCase(); }
+    else if (sortKey === "tb") { va = a.tbTotal; vb = b.tbTotal; }
+    else if (sortKey === "winpct") {
+      // Higher win pct first → invert
+      va = -(teamWinPct ? (teamWinPct.get(a.entry.name) || 0) : 0);
+      vb = -(teamWinPct ? (teamWinPct.get(b.entry.name) || 0) : 0);
+    }
+    else { va = a.total; vb = b.total; }
+    if (va < vb) return -1 * sortDir;
+    if (va > vb) return  1 * sortDir;
+    // Secondary sort: tiebreaker total ascending (always)
+    if (sortKey !== "tb") {
+      if (a.tbTotal < b.tbTotal) return -1;
+      if (a.tbTotal > b.tbTotal) return  1;
+    }
+    return 0;
+  });
+
+  const tbody = document.querySelector("#poolTable tbody");
+  tbody.innerHTML = "";
+  let lastTotal = null, tiedRank = 0;
+  rows.forEach((r, i) => {
+    const rank = i + 1;
+    if (r.total !== lastTotal) { tiedRank = rank; lastTotal = r.total; }
+    const tr = document.createElement("tr");
+    if (i === 0) tr.classList.add("leader");
+    const wp = teamWinPct ? (teamWinPct.get(r.entry.name) || 0) : null;
+    tr.innerHTML = `
+      <td><span class="rank">${tiedRank}</span></td>
+      <td class="team-name">${escapeHtml(r.entry.name)}${i === 0 ? ' <span class="crown">★</span>' : ''}</td>
+      <td class="num ${scoreClass(r.total)}">${formatScore(r.total)}</td>
+      <td class="num wp ${pctClass(wp)}">${wp === null ? "—" : fmtPct(wp)}</td>
+      <td class="players">${
+        r.players.map(p => {
+          const cls = p.missing ? "p miss" : (p.cut ? "p cut" : "p");
+          const scoreTxt = p.missing
+            ? "n/a"
+            : (p.match && p.match.toPar !== null ? formatScore(p.match.toPar) : "—");
+          const label = p.match ? displayLabel(p.match.name) : p.key;
+          let thruChip = "";
+          if (p.match && p.match.thru) {
+            const tv = String(p.match.thru);
+            if (tv && tv !== "0") {
+              const isF = (tv === "18");
+              thruChip = `<span class="t${isF ? " f" : ""}">${escapeHtml(isF ? "F" : tv)}</span>`;
+            }
+          }
+          const cutChip = p.cut ? `<span class="cutchip">CUT</span>` : "";
+          return `<span class="${cls}">${escapeHtml(label)}<span class="s">${scoreTxt}</span>${thruChip}${cutChip}</span>`;
+        }).join("")
+      }</td>
+      <td class="num tb-cell">${formatScore(r.tbTotal)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("poolCount").textContent = rows.length + " entries";
+}
+
+function renderTour(players, playerWinPct) {
+  // Sort by toPar asc, with cut players forced to the bottom
+  const sorted = players.slice().sort((a, b) => {
+    if (a.cut !== b.cut) return a.cut ? 1 : -1;
+    const av = a.toPar === null ? 999 : a.toPar;
+    const bv = b.toPar === null ? 999 : b.toPar;
+    return av - bv;
+  });
+  const tbody = document.querySelector("#tourTable tbody");
+  tbody.innerHTML = "";
+  let cutLineInserted = false;
+  sorted.forEach(p => {
+    if (!cutLineInserted && p.cut) {
+      const divider = document.createElement("tr");
+      divider.className = "cutline-row";
+      divider.innerHTML = `<td colspan="5" class="cutline-cell">— Cut Line —</td>`;
+      tbody.appendChild(divider);
+      cutLineInserted = true;
+    }
+    const tr = document.createElement("tr");
+    if (p.cut) tr.classList.add("cut-row");
+    const wp = playerWinPct ? (playerWinPct.get(p.nameLc) || 0) : null;
+    let thruDisp = "";
+    if (p.thru === "18" || p.thru === 18) thruDisp = "F";
+    else if (p.thru && p.thru !== "0" && p.thru !== 0) thruDisp = String(p.thru);
+    tr.innerHTML = `
+      <td class="pos">${escapeHtml(p.pos || "—")}</td>
+      <td class="plr">${escapeHtml(p.name)}</td>
+      <td class="num ${scoreClass(p.toPar)}">${formatScore(p.toPar)}</td>
+      <td class="num thru">${escapeHtml(thruDisp)}</td>
+      <td class="num wp ${pctClass(wp)}">${wp === null ? "—" : fmtPct(wp)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+  document.getElementById("tourCount").textContent = players.length + " players";
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"
+  }[c]));
+}
+
+// ============================================================
+// MONTE CARLO SIMULATION ENGINE — Richmond Quant Model v1
+// ============================================================
+//
+// Per-golfer skill: μᵢ = w · observed + (1-w) · prior
+//   observed = score-to-par per round played (with mid-round pro-rate)
+//   prior    = light 3-bucket tier (elite / pro / amateur)
+//   w        = min(rounds_completed / 2, 0.85)
+//
+// Per-round model: score_ir = μᵢ + shared_shock_r + idio_ir
+//   shared_shock_r ~ N(0, 1.2)   // weather/conditions affect everyone
+//   idio_ir        ~ N(0, 2.6)   // golfer-specific noise
+//   Total per-round SD ≈ 2.86 (Aronimink par-70 calibration)
+//
+// Cut: top 50 + ties at 36 holes. Cut players get +CUT_PENALTY per
+// missed round (R3 and R4).
+// ============================================================
+
+const SIM_CONFIG = {
+  N_SIMS: 25000,
+  TOTAL_ROUNDS: 4,
+  CUT_AFTER_ROUND: 2,
+  CUT_LINE_SIZE: 50,            // top 50 + ties make the cut
+  CUT_PENALTY: 10,              // strokes added per missed round
+  SIGMA_SHARED: 1.2,
+  SIGMA_IDIO: 3.6,
+  PRIOR_WEIGHT_CAP: 0.85,       // observed never fully replaces prior
+  PRIOR_DIVISOR: 3,             // w = min(rounds_played / 3, cap)
+};
+
+// Two-tier elite prior + pro/amateur baselines (μ in strokes-to-par per round)
+const PRIOR_SUPER = -1.2;       // true contenders
+const PRIOR_ELITE = -0.6;       // top-30 ish
+const PRIOR_PRO = 0.8;          // made-the-field tour pros
+const PRIOR_AMATEUR = 2.5;      // amateurs / ceremonial past champs
+
+// Substring matches against the lowercase, diacritic-stripped player name
+const SUPER_KEYS = [
+  "scheffler","mcilroy","rahm","schauffele","young","fitzpatrick"
+];
+const ELITE_KEYS = [
+  "morikawa","matsuyama","fleetwood","justin thomas","cantlay",
+  "hatton","hovland","spieth","justin rose","fitzpatrick",
+  "sam burns","cameron young"
+];
+const AMATEUR_HINTS = [
+  "(a)","olazabal","cabrera","vijay singh","mike weir"
+];
+
+function priorFor(nameLc) {
+  for (const k of AMATEUR_HINTS) if (nameLc.includes(k)) return PRIOR_AMATEUR;
+  for (const k of SUPER_KEYS)    if (nameLc.includes(k)) return PRIOR_SUPER;
+  for (const k of ELITE_KEYS)    if (nameLc.includes(k)) return PRIOR_ELITE;
+  return PRIOR_PRO;
+}
+
+// Box-Muller normal sampler
+function randn() {
+  let u = 0, v = 0;
+  while (u === 0) u = Math.random();
+  while (v === 0) v = Math.random();
+  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+}
+
+// Estimate skill (μ) and the rounds-already-played for one player.
+// Returns null for players who can't be modeled (cut/WD/missing).
+function estimateSkill(p, currentRound) {
+  if (p.cut) return null;
+  const prior = priorFor(p.nameLc);
+
+  // How many full rounds has this player completed? Use thru if available.
+  const thru = parseInt(p.thru, 10);
+  const completedRounds = Math.max(0, currentRound - 1);  // rounds fully done before the current one
+  let roundsPlayedFloat = completedRounds;
+  let inProgress = false;
+  if (!isNaN(thru) && thru > 0 && thru < 18) {
+    roundsPlayedFloat += thru / 18;
+    inProgress = true;
+  } else if (!isNaN(thru) && thru >= 18) {
+    roundsPlayedFloat = currentRound;
+  } else if (currentRound === 1) {
+    // No thru info yet — assume hasn't started
+    roundsPlayedFloat = 0;
+  }
+
+  const obsScore = (typeof p.toPar === "number") ? p.toPar : 0;
+  const observedPerRound = roundsPlayedFloat > 0 ? (obsScore / roundsPlayedFloat) : prior;
+
+  const w = Math.min(roundsPlayedFloat / SIM_CONFIG.PRIOR_DIVISOR, SIM_CONFIG.PRIOR_WEIGHT_CAP);
+  const mu = w * observedPerRound + (1 - w) * prior;
+
+  return {
+    name: p.name,
+    nameLc: p.nameLc,
+    mu: mu,
+    currentScore: obsScore,
+    roundsPlayedFloat: roundsPlayedFloat,
+    inProgress: inProgress,
+    inProgressThru: !isNaN(thru) ? thru : 0,
+    cut: false
+  };
+}
+
+// Detect what round we're currently in based on max thru value across the field
+function detectCurrentRound(players) {
+  // ESPN doesn't always tag this cleanly; infer from completion.
+  // If most players have thru ≥ 18, we've moved past R1.
+  // Simplest heuristic: count how many have toPar set and look at their progress.
+  // For now we trust the round indicator from extractPlayers, defaulting to 1.
+  return CURRENT_ROUND_HINT || 1;
+}
+let CURRENT_ROUND_HINT = 1;
+
+// Run the full Monte Carlo simulation.
+// Returns: { playerWinPct: Map<nameLc, pct>, teamWinPct: Map<entryName, pct>, sims: N }
+function runSimulation(players, scoredEntries, currentRound) {
+  const N = SIM_CONFIG.N_SIMS;
+  const cfg = SIM_CONFIG;
+
+  // Build skill estimates for every player in the field
+  const modeled = [];        // { name, nameLc, mu, currentScore, roundsPlayedFloat, inProgress, inProgressThru }
+  const cutAlready = new Set();
+  for (const p of players) {
+    const sk = estimateSkill(p, currentRound);
+    if (!sk) { cutAlready.add(p.nameLc); continue; }
+    modeled.push(sk);
+  }
+
+  const playerWins = new Array(modeled.length).fill(0);
+  const teamWins = new Array(scoredEntries.length).fill(0);
+
+  // Pre-build entry → matched player indices for fast scoring
+  // For each entry, for each of its 4 picks, find the index in `modeled`
+  // (or null if missing/cut/not in field).
+  const entryPlayerIdx = scoredEntries.map(se => {
+    return se.players.map(p => {
+      if (p.missing || !p.match) return -1;
+      const idx = modeled.findIndex(m => m.nameLc === p.match.nameLc);
+      return idx; // -1 if cut already
+    });
+  });
+  const entryTbIdx = scoredEntries.map(se => {
+    return (se.tiebreakers || []).map(p => {
+      if (p.missing || !p.match) return -1;
+      const idx = modeled.findIndex(m => m.nameLc === p.match.nameLc);
+      return idx;
+    });
+  });
+
+  const roundsRemainingAfterCurrent = cfg.TOTAL_ROUNDS - currentRound;
+
+  // Scratch arrays
+  // perRound[r][i] = score for round r (1-indexed, r=1..4) for modeled[i]
+  // For partial-played rounds we attribute the actual fraction-played stroke
+  // contribution to that round.
+  const perRound = [null,
+    new Float64Array(modeled.length),
+    new Float64Array(modeled.length),
+    new Float64Array(modeled.length),
+    new Float64Array(modeled.length)
+  ];
+  const finalScores = new Float64Array(modeled.length);
+  const made36 = new Uint8Array(modeled.length);
+  const totalAfter36 = new Float64Array(modeled.length);
+  const missedBy = new Float64Array(modeled.length);
+
+  for (let s = 0; s < N; s++) {
+    // Reset per-round arrays
+    for (let r = 1; r <= 4; r++) perRound[r].fill(0);
+
+    // Seed each player with their actual current score, attributed to the
+    // round(s) they've already played. We approximate by piling all observed
+    // strokes into the most-recently-completed round; this is OK because
+    // we only need round-level totals for the cut penalty, which only fires
+    // for cut players (whose R1/R2 are already done).
+    for (let i = 0; i < modeled.length; i++) {
+      const m = modeled[i];
+      const playedFloor = Math.floor(m.roundsPlayedFloat);
+      // Attribute current score to round(s) already played.
+      // Simple model: spread evenly over completed rounds, partial round
+      // gets the partial fraction.
+      if (m.roundsPlayedFloat >= 1) {
+        // Spread current score across completed rounds (proxy: equal split)
+        const perCompleted = m.currentScore / Math.max(playedFloor, 1);
+        for (let r = 1; r <= playedFloor; r++) perRound[r][i] = perCompleted;
+      }
+    }
+
+    const playedSoFar = new Float64Array(modeled.length);
+    for (let i = 0; i < modeled.length; i++) playedSoFar[i] = modeled[i].roundsPlayedFloat;
+
+    let appliedCut = false;
+
+    for (let r = 1; r <= cfg.TOTAL_ROUNDS; r++) {
+      const sharedShock = randn() * cfg.SIGMA_SHARED;
+      for (let i = 0; i < modeled.length; i++) {
+        const m = modeled[i];
+        let frac;
+        if (playedSoFar[i] >= r) frac = 0;
+        else if (playedSoFar[i] <= r - 1) frac = 1;
+        else frac = r - playedSoFar[i];
+
+        if (frac > 0) {
+          const idio = randn() * cfg.SIGMA_IDIO * Math.sqrt(frac);
+          const contribution = m.mu * frac + sharedShock * frac + idio;
+          perRound[r][i] += contribution;
+          playedSoFar[i] = r;
+        }
+      }
+
+      // Apply cut after round 2
+      if (r === cfg.CUT_AFTER_ROUND && !appliedCut) {
+        appliedCut = true;
+        // Snapshot 36-hole totals (R1 + R2 per player)
+        for (let i = 0; i < modeled.length; i++) {
+          totalAfter36[i] = perRound[1][i] + perRound[2][i];
+        }
+        const sortedScores = Array.from(totalAfter36).sort((a, b) => a - b);
+        const cutIdx = Math.min(cfg.CUT_LINE_SIZE - 1, sortedScores.length - 1);
+        const cutLine = sortedScores[cutIdx];
+        for (let i = 0; i < modeled.length; i++) {
+          if (totalAfter36[i] <= cutLine) {
+            made36[i] = 1;
+            missedBy[i] = 0;
+          } else {
+            made36[i] = 0;
+            // "missed cut by X strokes" = how far over the cut line they were
+            missedBy[i] = totalAfter36[i] - cutLine;
+          }
+        }
+      }
+    }
+
+    // Build per-player final 4-round totals (raw, no cut penalty applied yet)
+    // Cut penalty in Cusano is per-entry, so we apply it at team-scoring time.
+    for (let i = 0; i < modeled.length; i++) {
+      finalScores[i] = perRound[1][i] + perRound[2][i] + perRound[3][i] + perRound[4][i];
+    }
+
+    // ---- Step 2: determine player winner (lowest final score) ----
+    // For individual player win, use their actual 4-round total if they made
+    // the cut, otherwise treat as effectively eliminated (huge score).
+    let bestScore = Infinity, bestIdx = -1;
+    for (let i = 0; i < modeled.length; i++) {
+      if (!made36[i]) continue; // can't win as individual if cut
+      if (finalScores[i] < bestScore) { bestScore = finalScores[i]; bestIdx = i; }
+    }
+    if (bestIdx >= 0) playerWins[bestIdx]++;
+
+    // ---- Step 3: score teams with Cusano dynamic cut penalty ----
+    // Rule: cut player R3/R4 = (worst non-cut score in FIELD) + (missed cut by)
+    // Using field-worst (not team-worst) avoids the inversion bug.
+    let fieldWorstR3 = -Infinity, fieldWorstR4 = -Infinity;
+    for (let i = 0; i < modeled.length; i++) {
+      if (!made36[i]) continue;
+      if (perRound[3][i] > fieldWorstR3) fieldWorstR3 = perRound[3][i];
+      if (perRound[4][i] > fieldWorstR4) fieldWorstR4 = perRound[4][i];
+    }
+    if (fieldWorstR3 === -Infinity) { fieldWorstR3 = 8; fieldWorstR4 = 8; }
+
+    let bestTeamScore = Infinity, bestTeamIdx = -1;
+    let bestTeamTb = Infinity;
+    const teamScores = new Float64Array(scoredEntries.length);
+    const teamTbScores = new Float64Array(scoredEntries.length);
+
+    for (let t = 0; t < scoredEntries.length; t++) {
+      const idxs = entryPlayerIdx[t];
+      let total = 0;
+      for (let k = 0; k < idxs.length; k++) {
+        const ii = idxs[k];
+        if (ii === -1) {
+          total += fieldWorstR3 * 4;
+        } else if (made36[ii]) {
+          total += finalScores[ii];
+        } else {
+          total += perRound[1][ii] + perRound[2][ii]
+                 + (fieldWorstR3 + missedBy[ii])
+                 + (fieldWorstR4 + missedBy[ii]);
+        }
+      }
+      teamScores[t] = total;
+
+      const tbIdxs = entryTbIdx[t];
+      let tbTotal = 0;
+      for (let k = 0; k < tbIdxs.length; k++) {
+        const ii = tbIdxs[k];
+        if (ii === -1) {
+          tbTotal += fieldWorstR3 * 4;
+        } else if (made36[ii]) {
+          tbTotal += finalScores[ii];
+        } else {
+          tbTotal += perRound[1][ii] + perRound[2][ii]
+                   + (fieldWorstR3 + missedBy[ii])
+                   + (fieldWorstR4 + missedBy[ii]);
+        }
+      }
+      teamTbScores[t] = tbTotal;
+    }
+
+    // Find best team, breaking ties by tb
+    for (let t = 0; t < scoredEntries.length; t++) {
+      if (teamScores[t] < bestTeamScore ||
+         (teamScores[t] === bestTeamScore && teamTbScores[t] < bestTeamTb)) {
+        bestTeamScore = teamScores[t];
+        bestTeamTb = teamTbScores[t];
+        bestTeamIdx = t;
+      }
+    }
+    if (bestTeamIdx >= 0) teamWins[bestTeamIdx]++;
+  }
+
+  // Build output maps
+  const playerWinPct = new Map();
+  for (let i = 0; i < modeled.length; i++) {
+    playerWinPct.set(modeled[i].nameLc, playerWins[i] / N);
+  }
+  const teamWinPct = new Map();
+  for (let t = 0; t < scoredEntries.length; t++) {
+    teamWinPct.set(scoredEntries[t].entry.name, teamWins[t] / N);
+  }
+  return { playerWinPct, teamWinPct, sims: N };
+}
+
+// Cache: only re-run sims when scores actually change
+let SIM_CACHE = { hash: null, result: null };
+function maybeRunSimulation(players, scoredEntries, currentRound) {
+  // Build a quick hash of the live data
+  const hash = "r" + currentRound + "|" + players.map(p => p.nameLc + ":" + p.toPar + ":" + p.thru + ":" + (p.cut?1:0)).join("|");
+  if (SIM_CACHE.hash === hash && SIM_CACHE.result) return SIM_CACHE.result;
+  const t0 = performance.now();
+  const result = runSimulation(players, scoredEntries, currentRound);
+  const t1 = performance.now();
+  result.elapsedMs = Math.round(t1 - t0);
+  SIM_CACHE = { hash, result };
+  return result;
+}
+
+function fmtPct(p) {
+  if (p === null || typeof p === "undefined") return "—";
+  if (p < 0.01) return "<1%";
+  return (p * 100).toFixed(1) + "%";
+}
+function pctClass(p) {
+  if (p == null) return "wp-zero";
+  if (p >= 0.10) return "wp-elite";
+  if (p >= 0.03) return "wp-strong";
+  if (p >= 0.01) return "wp-live";
+  return "wp-zero";                       // everything below 1% gets the dim class
+}
+
+// ============================================================
+// CONTROLLER
+// ============================================================
+const $dot = document.getElementById("dot");
+const $status = document.getElementById("statusText");
+
+async function tick() {
+  try {
+    $status.textContent = "Updating…";
+    const { players, roundInfo } = await fetchLeaderboard();
+    const scored = scoreEntries(players);
+
+    // Determine current round from ESPN status, default 1
+    if (roundInfo && roundInfo.round) {
+      const m = roundInfo.round.match(/(\d+)/);
+      if (m) CURRENT_ROUND_HINT = parseInt(m[1], 10);
+    }
+
+    // Run Monte Carlo (cached if scores unchanged)
+    let simResult = null;
+    try {
+      simResult = maybeRunSimulation(players, scored, CURRENT_ROUND_HINT);
+    } catch (simErr) {
+      console.error("Sim error:", simErr);
+    }
+
+    renderPool(scored, simResult ? simResult.teamWinPct : null);
+    renderTour(players, simResult ? simResult.playerWinPct : null);
+    if (roundInfo) {
+      const bits = [];
+      if (roundInfo.round) bits.push(roundInfo.round);
+      if (roundInfo.status) bits.push(roundInfo.status);
+      if (simResult) {
+        const ms = simResult.elapsedMs ? " (" + simResult.elapsedMs + "ms)" : "";
+        bits.push("Sim n=" + simResult.sims.toLocaleString() + ms);
+      }
+      document.getElementById("roundInfo").innerHTML = bits.join(" · ") || "Live";
+    }
+    const now = new Date();
+    $dot.classList.remove("err");
+    $status.textContent = "Live · " + now.toLocaleTimeString();
+  } catch (e) {
+    console.error(e);
+    $dot.classList.add("err");
+    $status.textContent = "Offline · " + (e && e.message ? e.message : "error");
+  }
+}
+
+document.querySelectorAll("thead th[data-sort]").forEach(th => {
+  th.addEventListener("click", () => {
+    const k = th.dataset.sort;
+    if (sortKey === k) sortDir *= -1;
+    else { sortKey = k; sortDir = 1; }
+    tick();
+  });
+});
+document.getElementById("refreshBtn").addEventListener("click", tick);
+
+// Search handler
+const $search = document.getElementById("poolSearch");
+const $searchClear = document.getElementById("poolSearchClear");
+function applySearch() {
+  const q = ($search.value || "").toLowerCase().trim();
+  const rows = document.querySelectorAll("#poolTable tbody tr");
+  if (!q) {
+    rows.forEach(tr => { tr.classList.remove("search-hidden","search-match"); });
+    return;
+  }
+  rows.forEach(tr => {
+    const text = tr.textContent.toLowerCase();
+    if (text.includes(q)) {
+      tr.classList.remove("search-hidden");
+      tr.classList.add("search-match");
+    } else {
+      tr.classList.add("search-hidden");
+      tr.classList.remove("search-match");
+    }
+  });
+}
+$search.addEventListener("input", applySearch);
+$searchClear.addEventListener("click", () => { $search.value = ""; applySearch(); });
+
+tick();
+setInterval(tick, 60000);
+</script>
+</body>
+</html>
